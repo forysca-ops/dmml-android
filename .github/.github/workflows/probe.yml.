@@ -1,0 +1,28 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: brunodev85/winlator
+          ref: v11.2.0
+          submodules: recursive
+          path: src
+      - name: Inspect
+        run: |
+          cd src
+          {
+            echo '<pre>'
+            echo "== commit"; git log -1 --format=%H || true
+            echo "== gitmodules"; cat .gitmodules || true
+            echo "== submodules"; git submodule status || true
+            echo "== top"; ls || true
+            echo "== build files"; find . -maxdepth 4 ( -name 'build.gradle*' -o -name 'gradle-wrapper.properties' -o -name 'CMakeLists.txt' -o -name 'AndroidManifest.xml' ) | head -30
+            echo "== gradle versions"; grep -rhE 'compileSdk|targetSdk|minSdk|ndkVersion|applicationId|abiFilters|cmake|version' --include=build.gradle* . 2>/dev/null | head -40
+            echo "== wrapper"; cat gradle/wrapper/gradle-wrapper.properties 2>/dev/null | grep distributionUrl
+            echo "== assets"; find . -path '*assets*' -maxdepth 6 | head -40
+            echo "== java"; java -version 2>&1 | head -1
+            echo '</pre>'
+          } >> "$GITHUB_STEP_SUMMARY"
